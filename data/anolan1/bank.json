@@ -1,0 +1,38 @@
+{
+  "customers": [
+    {
+      "personalNumber": "1977-09-10-5352",
+      "name": "Andre",
+      "surname": "Lang",
+      "accounts": [
+        {
+          "accountId": 1001,
+          "accountType": "SavingsAccount",
+          "balance": 100000.00,
+          "freeWithdrawalUsed": false,
+          "transactions": [
+            {
+              "timestamp": "2026-06-02T15:31:11.872336400",
+              "amount": 100000.00,
+              "balanceAfter": 100000.00
+            }
+          ]
+        },
+        {
+          "accountId": 1002,
+          "accountType": "CreditAccount",
+          "balance": 200000.00,
+          "freeWithdrawalUsed": false,
+          "transactions": [
+            {
+              "timestamp": "2026-06-02T15:31:18.977228500",
+              "amount": 200000.00,
+              "balanceAfter": 200000.00
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "nextAccountId": 1003
+}

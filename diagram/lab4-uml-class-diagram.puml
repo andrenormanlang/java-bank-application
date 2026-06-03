@@ -1,0 +1,254 @@
+@startuml
+
+' UML class diagram for Assignment 4 (Bank V4.0 - with HSQLDB, JSON, CSV)
+' Package: anolan1
+
+package anolan1 {
+
+  class BankLogic {
+    - customers : List<Customer>
+    - nextAccountId : int
+
+    + BankLogic()
+    + getAllCustomers() : List<String>
+    + createCustomer(name : String, surname : String, pNo : String) : boolean
+    + changeCustomerName(name : String, surname : String, pNo : String) : boolean
+    + getCustomer(pNo : String) : List<String>
+    + createSavingsAccount(pNo : String) : int
+    + createCreditAccount(pNo : String) : int
+    + getAccount(pNo : String, accountId : int) : String
+    + deposit(pNo : String, accountId : int, amount : int) : boolean
+    + withdraw(pNo : String, accountId : int, amount : int) : boolean
+    + closeAccount(pNo : String, accountId : int) : String
+    + deleteCustomer(pNo : String) : List<String>
+    + getTransactions(pNo : String, accountId : int) : List<String>
+    + getTransactionStatement(pNo : String, accountId : int) : String
+    + saveToFile(file : Path) : void
+    + {static} loadFromFile(file : Path) : BankLogic
+    + saveToJson(file : Path) : void
+    + {static} loadFromJson(file : Path) : BankLogic
+    + exportAllAccountsToCsv(file : Path) : void
+    + saveToDatabase() : void
+    + loadFromDatabase() : void
+    - normalizeNextAccountId() : void
+    - findCustomer(pNo : String) : Customer
+    - exportBankData() : BankData
+    - {static} importBankData(data : BankData) : BankLogic
+  }
+
+  class Customer {
+    - personalNumber : String
+    - name : String
+    - surname : String
+    - accounts : List<Account>
+
+    + Customer(name : String, surname : String, personalNumber : String)
+    + getPersonalNumber() : String
+    + getName() : String
+    + getSurname() : String
+    + updateName(newName : String, newSurname : String) : boolean
+    + getCustomerInfo() : String
+    + getAccounts() : List<Account>
+    + addAccount(account : Account) : void
+    + findAccount(accountId : int) : Account
+    + removeAccount(accountId : int) : Account
+  }
+
+  abstract class Account {
+    - accountId : int
+    - balance : BigDecimal
+    - transactions : List<Transaction>
+
+    # Account(accountId : int)
+
+    + getAccountId() : int
+    + getBalance() : BigDecimal
+
+    + deposit(amount : int) : boolean
+    + withdraw(amount : int) : boolean
+
+    # applyTransaction(delta : BigDecimal) : void
+
+    + getTransactions() : List<String>
+    + getAccountInfo() : String
+    + getClosureInfo() : String
+
+    {abstract} # withdrawMoney(amount : BigDecimal) : boolean
+    {abstract} # calculateInterestOnClose() : BigDecimal
+    {abstract} # getAccountTypeName() : String
+    {abstract} # getInterestRatePresentation() : String
+
+    ' Package-private helpers for database/JSON restore
+    ~ getRawTransactions() : List<Transaction>
+    ~ restoreBalance(balance : BigDecimal) : void
+    ~ restoreTransactions(transactionList : List<Transaction>) : void
+  }
+
+  class SavingsAccount {
+    - freeWithdrawalUsed : boolean
+
+    + SavingsAccount(accountId : int)
+    # withdrawMoney(amount : BigDecimal) : boolean
+    # calculateInterestOnClose() : BigDecimal
+    # getAccountTypeName() : String
+    # getInterestRatePresentation() : String
+
+    ~ restoreState(balance : BigDecimal, freeWithdrawalUsed : boolean) : void
+    ~ isFreeWithdrawalUsed() : boolean
+  }
+
+  class CreditAccount {
+    + CreditAccount(accountId : int)
+    # withdrawMoney(amount : BigDecimal) : boolean
+    # calculateInterestOnClose() : BigDecimal
+    # getAccountTypeName() : String
+    # getInterestRatePresentation() : String
+
+    ~ restoreState(balance : BigDecimal) : void
+  }
+
+  class Transaction {
+    - timestamp : LocalDateTime
+    - amount : BigDecimal
+    - balanceAfter : BigDecimal
+
+    + Transaction(timestamp : LocalDateTime, amount : BigDecimal, balanceAfter : BigDecimal)
+    + toPresentationString() : String
+    ~ getTimestamp() : LocalDateTime
+    ~ getAmount() : BigDecimal
+    ~ getBalanceAfter() : BigDecimal
+  }
+
+  class MoneyUtil <<utility>> {
+    + {static} toMoney(amount : int) : BigDecimal
+    + {static} toMoney(amount : BigDecimal) : BigDecimal
+    + {static} percent(base : BigDecimal, rate : BigDecimal) : BigDecimal
+    + {static} formatMoney(amount : BigDecimal) : String
+  }
+
+  class BankData {
+    - customers : List<CustomerData>
+    - nextAccountId : int
+
+    + BankData()
+    + getCustomers() : List<CustomerData>
+    + setCustomers(customers : List<CustomerData>) : void
+    + getNextAccountId() : int
+    + setNextAccountId(nextAccountId : int) : void
+  }
+
+  class CustomerData {
+    - personalNumber : String
+    - name : String
+    - surname : String
+    - accounts : List<AccountData>
+    + getPersonalNumber() : String
+    + setPersonalNumber(...) : void
+    + getName() : String
+    + setName(...) : void
+    + getSurname() : String
+    + setSurname(...) : void
+    + getAccounts() : List<AccountData>
+    + setAccounts(...) : void
+  }
+
+  class AccountData {
+    - accountId : int
+    - accountType : String
+    - balance : BigDecimal
+    - freeWithdrawalUsed : boolean
+    - transactions : List<TransactionData>
+    + getAccountId() : int
+    + setAccountId(...) : void
+    + getAccountType() : String
+    + setAccountType(...) : void
+    + getBalance() : BigDecimal
+    + setBalance(...) : void
+    + isFreeWithdrawalUsed() : boolean
+    + setFreeWithdrawalUsed(...) : void
+    + getTransactions() : List<TransactionData>
+    + setTransactions(...) : void
+  }
+
+  class TransactionData {
+    - timestamp : LocalDateTime
+    - amount : BigDecimal
+    - balanceAfter : BigDecimal
+    + getTimestamp() : LocalDateTime
+    + setTimestamp(...) : void
+    + getAmount() : BigDecimal
+    + setAmount(...) : void
+    + getBalanceAfter() : BigDecimal
+    + setBalanceAfter(...) : void
+  }
+
+  class DatabaseManager {
+    - DB_DIR : Path
+    - DB_URL : String
+    - DB_USER : String
+    - DB_PASS : String
+    - connection : Connection
+
+    + DatabaseManager()
+    + saveBankData(customers : List<Customer>, nextAccountId : int) : void
+    + loadBankData() : Map<String, Object>
+    + hasData() : boolean
+    + clearAllData() : void
+    + close() : void
+    + validateStructure() : void
+    - createTablesIfNeeded() : void
+    - saveMetadata(nextAccountId : int) : void
+    - loadMetadata() : int
+  }
+
+  class BankGUI {
+    - STORAGE_DIRECTORY : Path
+    - bankLogic : BankLogic
+    - customerListModel : DefaultListModel<CustomerListItem>
+    - accountListModel : DefaultListModel<AccountListItem>
+    + main(args : String[]) : void
+  }
+
+  ' Inner classes for JList wrappers
+  class CustomerListItem {
+    - personalNumber : String
+    - displayText : String
+    + getPersonalNumber() : String
+    + toString() : String
+  }
+
+  class AccountListItem {
+    - accountId : int
+    - displayText : String
+    + getAccountId() : int
+    + toString() : String
+  }
+}
+
+' Relationships + multiplicity
+BankLogic "1" o-- "0..*" Customer : customers
+Customer "1" *-- "0..*" Account : accounts
+Account "1" *-- "0..*" Transaction : transactions
+
+' Inheritance
+Account <|-- SavingsAccount
+Account <|-- CreditAccount
+
+' BankData structure
+BankData "1" *-- "0..*" CustomerData : customers
+CustomerData "1" *-- "0..*" AccountData : accounts
+AccountData "1" *-- "0..*" TransactionData : transactions
+
+' Dependencies
+BankLogic ..> MoneyUtil
+Account ..> MoneyUtil
+SavingsAccount ..> MoneyUtil
+CreditAccount ..> MoneyUtil
+Transaction ..> MoneyUtil
+
+' DB / JSON dependencies
+BankLogic ..> DatabaseManager : uses
+BankLogic ..> BankData : converts to/from
+BankGUI ..> BankLogic : facade
+
+@enduml
